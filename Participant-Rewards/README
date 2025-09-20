@@ -1,0 +1,242 @@
+# Enhanced Time-Based Surprise Airdrop Smart Contract
+A comprehensive smart contract for managing scheduled token airdrops with dynamic surprise reward mechanics built on the Stacks blockchain using Clarity language.
+
+##  Features
+### Core Functionality
+- **Time-Based Campaigns**: Schedule airdrops with specific launch and expiration block heights
+- **Surprise Reward System**: Dynamic multiplier system that varies rewards between 50-150% of base amount
+- **Participant Management**: Flexible system for registering eligible participants
+- **Batch Operations**: Register up to 5 participants simultaneously
+- **Campaign Controls**: Comprehensive management tools for campaign creators
+
+### Security & Validation
+- **Access Control**: Role-based permissions for contract owner and campaign creators
+- **Input Validation**: Comprehensive validation of all parameters
+- **Claim Prevention**: Built-in protection against double-claiming
+- **Balance Management**: Automatic balance tracking and validation
+
+##  Contract Overview
+### Constants
+- **Error Codes**: Descriptive error constants (ERR-UNAUTHORIZED-ACCESS, etc.)
+- **Contract Owner**: Immutable contract owner set at deployment
+
+### State Variables
+- `next-campaign-identifier`: Tracks campaign IDs
+- `total-smart-contract-balance`: Monitors total contract balance
+
+### Data Maps
+1. **airdrop-campaign-registry**: Stores campaign configurations
+2. **participant-token-claim-history**: Tracks claim records
+3. **campaign-eligible-participant-registry**: Manages participant eligibility
+
+##  Quick Start
+### Deploying the Contract
+```clarity
+;; Deploy the contract to Stacks blockchain
+;; The deployer becomes the SMART-CONTRACT-OWNER
+```
+
+### Creating a Campaign
+```clarity
+(contract-call? .contract-name initialize-new-airdrop-campaign
+  u1000000    ;; total-reward-token-allocation (1M tokens)
+  u1000       ;; campaign-launch-block-height
+  u2000       ;; campaign-expiration-block-height
+  u100        ;; maximum-eligible-participants
+  u75)        ;; dynamic-surprise-reward-multiplier
+```
+
+### Registering Participants
+```clarity
+;; Single participant
+(contract-call? .contract-name register-single-eligible-participant
+  u1                           ;; campaign-identifier
+  'ST1PARTICIPANT-ADDRESS)     ;; participant-wallet-address
+
+;; Multiple participants
+(contract-call? .contract-name register-multiple-eligible-participants
+  u1                           ;; campaign-identifier
+  'ST1PARTICIPANT1-ADDRESS     ;; primary-participant-address
+  (some 'ST1PARTICIPANT2-ADDRESS)  ;; secondary-participant-address
+  none                         ;; tertiary-participant-address
+  none                         ;; quaternary-participant-address
+  none)                        ;; quinary-participant-address
+```
+
+### Claiming Tokens
+```clarity
+(contract-call? .contract-name execute-token-claim-process u1) ;; campaign-identifier
+```
+
+##  Function Reference
+### Public Functions (Campaign Management)
+
+#### `initialize-new-airdrop-campaign`
+Creates a new airdrop campaign with specified parameters.
+
+**Parameters:**
+- `total-reward-token-allocation` (uint): Total tokens allocated for the campaign
+- `campaign-launch-block-height` (uint): Block height when campaign becomes active
+- `campaign-expiration-block-height` (uint): Block height when campaign expires
+- `maximum-eligible-participants` (uint): Maximum number of participants allowed
+- `dynamic-surprise-reward-multiplier` (uint): Surprise factor (1-100)
+
+**Returns:** `(response uint uint)` - Campaign identifier or error
+
+#### `register-single-eligible-participant`
+Adds a single participant to campaign eligibility list.
+
+**Parameters:**
+- `campaign-identifier` (uint): Target campaign ID
+- `participant-wallet-address` (principal): Participant's wallet address
+
+**Access:** Campaign creator only
+
+#### `register-multiple-eligible-participants`
+Batch registers up to 5 participants simultaneously.
+
+**Parameters:**
+- `campaign-identifier` (uint): Target campaign ID
+- `primary-participant-address` (principal): Required first participant
+- `secondary-participant-address` (optional principal): Optional second participant
+- `tertiary-participant-address` (optional principal): Optional third participant
+- `quaternary-participant-address` (optional principal): Optional fourth participant
+- `quinary-participant-address` (optional principal): Optional fifth participant
+
+**Access:** Campaign creator only
+
+#### `execute-token-claim-process`
+Allows eligible participants to claim their airdrop tokens.
+
+**Parameters:**
+- `campaign-identifier` (uint): Target campaign ID
+
+**Returns:** `(response uint uint)` - Claimed token amount or error
+
+#### `deactivate-airdrop-campaign-operations`
+Deactivates a campaign before its natural expiration.
+
+**Parameters:**
+- `campaign-identifier` (uint): Target campaign ID
+
+**Access:** Campaign creator only
+
+#### `execute-emergency-fund-withdrawal`
+Emergency function for contract owner to withdraw funds.
+
+**Parameters:**
+- `withdrawal-token-amount` (uint): Amount to withdraw
+
+**Access:** Contract owner only
+
+#### `modify-campaign-surprise-reward-multiplier`
+Updates the surprise reward multiplier before campaign launch.
+
+**Parameters:**
+- `campaign-identifier` (uint): Target campaign ID
+- `updated-surprise-reward-multiplier` (uint): New multiplier value (1-100)
+
+**Access:** Campaign creator only (before campaign launch)
+
+#### `extend-campaign-operational-duration`
+Extends the campaign's expiration block height.
+
+**Parameters:**
+- `campaign-identifier` (uint): Target campaign ID
+- `updated-campaign-expiration-block-height` (uint): New expiration block height
+
+**Access:** Campaign creator only
+
+### Read-Only Functions
+
+#### `retrieve-airdrop-campaign-configuration`
+Returns complete campaign configuration data.
+
+#### `verify-participant-token-claim-status`
+Checks if a participant has already claimed tokens.
+
+#### `retrieve-participant-claim-transaction-details`
+Returns detailed claim information for a participant.
+
+#### `verify-participant-campaign-eligibility`
+Verifies if a participant is eligible for a campaign.
+
+#### `retrieve-total-smart-contract-balance`
+Returns the current contract token balance.
+
+#### `verify-airdrop-campaign-operational-status`
+Checks if a campaign is currently active and accepting claims.
+
+#### `calculate-remaining-participant-allocation-slots`
+Returns remaining participant slots in a campaign.
+
+#### `estimate-current-token-reward-distribution`
+Calculates estimated reward based on current conditions.
+
+#### `retrieve-comprehensive-campaign-analytics`
+Returns comprehensive campaign statistics and analytics.
+
+#### `verify-campaign-token-claimability-for-participant`
+Checks if a specific participant can claim from a campaign.
+
+#### `retrieve-campaign-temporal-operational-status`
+Returns campaign status: "campaign-not-yet-launched", "campaign-currently-active", "campaign-has-expired", or "campaign-not-found".
+
+##  Surprise Reward System
+
+The contract implements a dynamic reward calculation system that provides surprise bonuses:
+
+### How It Works
+1. **Base Reward**: `total-allocation ÷ max-participants`
+2. **Surprise Multiplier**: Calculated using:
+   - Current block height modulo 100
+   - Campaign's configured surprise factor
+   - Current participant count modulo 50
+3. **Final Reward**: `base-reward × surprise-multiplier ÷ 100`
+
+### Multiplier Range
+- **Minimum**: 50% of base reward
+- **Maximum**: 150% of base reward
+- **Variation**: Pseudo-random based on blockchain state
+
+##  Security Features
+### Access Control
+- **Contract Owner**: Emergency functions only
+- **Campaign Creator**: Campaign management functions
+- **Participants**: Can only claim from eligible campaigns
+
+### Validation Checks
+- Campaign existence validation
+- Time-based activation/expiration checks
+- Duplicate claim prevention
+- Balance sufficiency verification
+- Participant eligibility verification
+
+### Error Handling
+Comprehensive error codes for all failure scenarios:
+- `ERR-UNAUTHORIZED-ACCESS` (u100)
+- `ERR-AIRDROP-CAMPAIGN-NOT-FOUND` (u101)
+- `ERR-AIRDROP-CAMPAIGN-NOT-ACTIVE` (u102)
+- `ERR-TOKENS-ALREADY-CLAIMED` (u103)
+- `ERR-PARTICIPANT-NOT-ELIGIBLE` (u104)
+- `ERR-INSUFFICIENT-CONTRACT-BALANCE` (u105)
+- `ERR-AIRDROP-CAMPAIGN-EXPIRED` (u106)
+- `ERR-INVALID-TOKEN-AMOUNT` (u107)
+- `ERR-INVALID-TIME-PARAMETER` (u108)
+- `ERR-INVALID-PARTICIPANT-ADDRESS` (u109)
+
+##  Use Cases
+### Community Airdrops
+- Token distribution to community members
+- Reward early adopters
+- Incentivize participation in governance
+
+### Marketing Campaigns
+- User acquisition campaigns
+- Promotional token distribution
+- Time-limited offers
+
+### Employee/Contributor Rewards
+- Team token vesting
+- Contributor recognition programs
+- Performance-based rewards
